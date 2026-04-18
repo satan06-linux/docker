@@ -13,6 +13,19 @@ function App() {
         <div className="fixed inset-0 pointer-events-none z-0">
           <div className="absolute top-0 left-1/4 w-96 h-96 bg-red-500/5 rounded-full blur-[120px]" />
           <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-cyan-500/5 rounded-full blur-[100px]" />
+          {/* Grid */}
+          <div className="absolute inset-0"
+            style={{
+              backgroundImage: 'linear-gradient(rgba(14,165,233,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(14,165,233,0.03) 1px, transparent 1px)',
+              backgroundSize: '40px 40px',
+            }} />
+          {/* Slow aurora */}
+          <div className="absolute inset-0 overflow-hidden">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[200%] h-[200%] animate-spin-slow"
+              style={{
+                background: 'conic-gradient(from 0deg, transparent 0deg, rgba(239,68,68,0.03) 60deg, transparent 120deg, rgba(14,165,233,0.03) 180deg, transparent 240deg, rgba(239,68,68,0.03) 300deg, transparent 360deg)',
+              }} />
+          </div>
         </div>
 
         {/* Navbar */}

@@ -4,6 +4,13 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --silent
 COPY . .
+
+# Backend URL injected at build time
+# Default: same host on port 5000 (works for local)
+# Override: docker build --build-arg VITE_API_URL=https://your-backend.onrender.com
+ARG VITE_API_URL=""
+ENV VITE_API_URL=$VITE_API_URL
+
 RUN npm run build
 
 # Serve with nginx

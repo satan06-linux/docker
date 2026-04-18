@@ -8,3 +8,5 @@ groq==0.9.0
 pyttsx3
 opencv-python-headless
 numpy
+gunicorn==22.0.0
+twilio==9.3.7

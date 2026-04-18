@@ -8,7 +8,7 @@ import {
 import axios from 'axios';
 import ClinicalFileModal from '../components/ClinicalFileModal';
 
-const API = `http://${window.location.hostname}:5000`;
+const API = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:5000`;
 
 const SEV_STYLE = {
   HIGH:     'bg-red-500/20 text-red-400 border-red-500/40',

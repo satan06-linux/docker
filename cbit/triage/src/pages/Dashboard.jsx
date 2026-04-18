@@ -10,6 +10,7 @@ import MapCard from '../components/MapCard';
 import AgentDebate from '../components/AgentDebate';
 import SMSAlert from '../components/SMSAlert';
 import TTSPlayer from '../components/TTSPlayer';
+import Card3D from '../components/Card3D';
 import { api } from '../api';
 import { mockData } from '../data/mockData';
 import { useLanguage } from '../hooks/useLanguage.jsx';
@@ -204,13 +205,15 @@ export default function Dashboard() {
       {/* ── Risk + Gauge + Map ── */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
         {[
-          { el: <RiskCard severity={data.severity} confidence={data.confidence} score={data.score} />, span: 'md:col-span-4' },
-          { el: <SeverityGauge score={data.score} confidence={data.confidence} severity={data.severity} />, span: 'md:col-span-4' },
-          { el: <MapCard />, span: 'md:col-span-4' },
-        ].map(({ el, span }, i) => (
+          { el: <RiskCard severity={data.severity} confidence={data.confidence} score={data.score} />, span: 'md:col-span-4', glow: data.severity === 'HIGH' ? 'rgba(239,68,68,0.3)' : data.severity === 'MODERATE' ? 'rgba(249,115,22,0.25)' : 'rgba(34,197,94,0.25)' },
+          { el: <SeverityGauge score={data.score} confidence={data.confidence} severity={data.severity} />, span: 'md:col-span-4', glow: 'rgba(14,165,233,0.3)' },
+          { el: <MapCard />, span: 'md:col-span-4', glow: 'rgba(99,102,241,0.25)' },
+        ].map(({ el, span, glow }, i) => (
           <motion.div key={i} variants={card} initial="initial" whileInView="animate"
             viewport={{ once: true }} transition={{ delay: i * 0.08 }} className={`${span} h-full`}>
-            {el}
+            <Card3D glowColor={glow} className="h-full p-0">
+              {el}
+            </Card3D>
           </motion.div>
         ))}
       </div>

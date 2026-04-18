@@ -14,6 +14,17 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy source
 COPY . .
 
+# Initialize DB on first run
+RUN python -c "from models.db import init_db; init_db()" || true
+
 EXPOSE 5000
 
-CMD ["python", "app.py"]
+# Use gunicorn for production — 2 workers, 4 threads, 120s timeout
+CMD ["gunicorn", "app:app", \
+     "--bind", "0.0.0.0:5000", \
+     "--workers", "2", \
+     "--threads", "4", \
+     "--timeout", "120", \
+     "--preload", \
+     "--access-logfile", "-", \
+     "--error-logfile", "-"]

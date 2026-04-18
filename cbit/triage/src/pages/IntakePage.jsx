@@ -10,6 +10,7 @@ import MultiModalAssessor from '../components/MultiModalAssessor';
 import FitbitSync from '../components/FitbitSync';
 import SymptomVerifier from '../components/SymptomVerifier';
 import FaceScanAnalyzer from '../components/FaceScanAnalyzer';
+import Card3D from '../components/Card3D';
 import { api } from '../api';
 import { getUser } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage.jsx';
@@ -307,7 +308,9 @@ export default function IntakePage() {
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
-          className="glass-card p-8 space-y-7">
+          className="relative">
+          <Card3D intensity={6} glowColor="rgba(14,165,233,0.2)" className="p-8 space-y-7 holo"
+            style={{ background: 'rgba(255,255,255,0.04)' }}>
 
           {/* Symptoms */}
           <div className="space-y-2">
@@ -378,6 +381,7 @@ export default function IntakePage() {
             className="w-full py-4 rounded-xl bg-gradient-to-r from-primary to-blue-600 text-white font-bold text-base shadow-[0_0_25px_rgba(14,165,233,0.4)] transition-all flex items-center justify-center gap-2">
             <Zap className="w-5 h-5" /> {t('analyzeBtn')}
           </motion.button>
+        </Card3D>
         </motion.div>
       </div>
     </motion.div>
