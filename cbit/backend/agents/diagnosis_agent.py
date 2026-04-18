@@ -5,13 +5,14 @@ SYSTEM_PROMPT = """You are a clinical diagnosis AI agent. Based on patient sympt
 generate a differential diagnosis. Respond ONLY with valid JSON."""
 
 
-def run(symptoms: str, vitals: dict, age: int, triage_result: dict) -> dict:
+def run(symptoms: str, vitals: dict, age: int, triage_result: dict, language: str = "en") -> dict:
     """
     Diagnosis Agent: Generate possible conditions and risk flags.
     Takes triage output as context for better reasoning.
     """
     severity = triage_result.get("severity", "UNKNOWN")
     triage_reason = triage_result.get("reason", "")
+    lang_note = f"\nIMPORTANT: Respond with all text values in {language} language." if language != "en" else ""
 
     prompt = f"""
 You are performing differential diagnosis for a patient.
@@ -23,7 +24,7 @@ Patient Data:
 - SpO2: {vitals.get('spo2')}%
 - Heart Rate: {vitals.get('heart_rate')} bpm
 - Triage Severity: {severity}
-- Triage Reason: {triage_reason}
+- Triage Reason: {triage_reason}{lang_note}
 
 Respond with ONLY this JSON:
 {{

@@ -1,52 +1,81 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, ShieldAlert, LayoutDashboard, LogOut, User } from 'lucide-react';
+import { Activity, ShieldAlert, LayoutDashboard, LogOut, User, HeartPulse } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { getUser, clearUser, isAdmin } from '../hooks/useAuth';
+import LanguageSelector from './LanguageSelector';
+import ThemeToggle from './ThemeToggle';
+import { useLanguage } from '../hooks/useLanguage.jsx';
 
 export default function Navbar() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const user = getUser() || { username: 'guest', role: 'Guest' };
+  const navigate  = useNavigate();
+  const { t }     = useLanguage();
+  const user      = getUser() || { username: 'guest', role: 'Guest' };
 
-  const active = (path) =>
-    location.pathname === path
-      ? 'text-primary drop-shadow-[0_0_8px_rgba(14,165,233,0.8)]'
-      : 'text-gray-400 hover:text-white';
+  const handleLogout = () => { clearUser(); navigate('/'); };
 
-  const handleLogout = () => {
-    clearUser();
-    navigate('/');
-  };
+  const NAV_LINKS = [
+    { to: '/intake',    label: 'Intake',    icon: Activity },
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    ...(isAdmin() ? [{ to: '/admin', label: 'Admin', icon: ShieldAlert }] : []),
+  ];
 
   return (
-    <nav className="sticky top-0 left-0 w-full z-50 glass-card bg-background/60 border-b border-white/10 px-6 py-4 flex items-center justify-between rounded-none shadow-md">
-      <Link to="/" className="flex items-center gap-2">
-        <Activity className="text-primary w-8 h-8" />
-        <span className="text-xl font-bold text-white tracking-widest hidden sm:block">AHTA</span>
-        <span className="text-sm font-semibold text-gray-400 hidden sm:block">| Triage AI</span>
-      </Link>
+    <nav className="sticky top-0 z-50 w-full border-b border-white/[0.07] bg-[#020617]/80 backdrop-blur-xl">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 h-14 flex items-center justify-between gap-4">
 
-      <div className="flex gap-6 items-center">
-        <Link to="/intake"    className={`flex items-center gap-2 font-semibold transition-colors duration-200 ${active('/intake')}`}>
-          <Activity className="w-5 h-5" /> Intake
+        {/* Logo */}
+        <Link to="/" className="flex items-center gap-2 shrink-0 group">
+          <div className="w-7 h-7 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center group-hover:bg-primary/30 transition-colors">
+            <HeartPulse className="w-4 h-4 text-primary" />
+          </div>
+          <span className="text-sm font-bold text-white tracking-tight hidden sm:block">AHTA</span>
+          <span className="text-xs text-gray-500 hidden md:block">Triage AI</span>
         </Link>
-        <Link to="/dashboard" className={`flex items-center gap-2 font-semibold transition-colors duration-200 ${active('/dashboard')}`}>
-          <LayoutDashboard className="w-5 h-5" /> Dashboard
-        </Link>
-        {isAdmin() && (
-          <Link to="/admin" className={`flex items-center gap-2 font-semibold transition-colors duration-200 ${active('/admin')}`}>
-            <ShieldAlert className="w-5 h-5" /> Admin
-          </Link>
-        )}
-      </div>
 
-      <div className="flex items-center gap-3">
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg">
-          <User className="w-3.5 h-3.5 text-primary" />
-          <span className="text-xs text-gray-300 font-medium capitalize">{user.role}</span>
+        {/* Nav links */}
+        <div className="flex items-center gap-1">
+          {NAV_LINKS.map(({ to, label, icon: Icon }) => {
+            const active = location.pathname === to;
+            return (
+              <Link key={to} to={to}
+                className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 ${
+                  active
+                    ? 'text-white bg-white/8'
+                    : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
+                }`}>
+                <Icon className="w-3.5 h-3.5" />
+                <span className="hidden sm:block">{label}</span>
+                {active && (
+                  <motion.div layoutId="nav-indicator"
+                    className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary rounded-full"
+                    transition={{ type: 'spring', stiffness: 400, damping: 30 }} />
+                )}
+              </Link>
+            );
+          })}
         </div>
-        <button onClick={handleLogout} className="flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors text-sm" title="Logout">
-          <LogOut className="w-4 h-4" />
-        </button>
+
+        {/* Right controls */}
+        <div className="flex items-center gap-2 shrink-0">
+          <ThemeToggle />
+          <LanguageSelector />
+
+          {/* User pill */}
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/8 rounded-lg">
+            <div className="w-4 h-4 rounded-full bg-primary/30 flex items-center justify-center">
+              <User className="w-2.5 h-2.5 text-primary" />
+            </div>
+            <span className="text-xs text-gray-300 font-medium capitalize max-w-[80px] truncate">
+              {user.full_name?.split(' ')[0] || user.username}
+            </span>
+          </div>
+
+          <button onClick={handleLogout} title={t('logout')}
+            className="p-1.5 rounded-lg text-gray-500 hover:text-gray-200 hover:bg-white/5 transition-all">
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </nav>
   );

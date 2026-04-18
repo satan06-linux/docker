@@ -1,0 +1,114 @@
+version: "3.9"
+
+# ── AHTA — Full Stack Docker Compose ─────────────────────────────────────────
+#
+# Services:
+#   backend        → Flask API          → http://localhost:5000
+#   triage         → Patient Portal     → http://localhost:5173
+#   hospital-portal→ Hospital Portal    → http://localhost:5174
+#   fitbit-service → Fitbit OAuth proxy → http://localhost:3001
+#
+# Usage:
+#   docker compose up --build          # first run
+#   docker compose up                  # subsequent runs
+#   docker compose down                # stop all
+#   docker compose logs -f backend     # tail backend logs
+#
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── 1. Flask Backend ────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./cbit/backend
+      dockerfile: Dockerfile
+    container_name: ahta-backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./cbit/backend/.env
+    environment:
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+    volumes:
+      # Persist SQLite database across restarts
+      - ahta-db:/app/triage.db
+      # Persist threshold config
+      - ahta-thresholds:/app/thresholds.json
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - ahta-net
+
+  # ── 2. Patient Triage Portal ────────────────────────────────────────────────
+  triage:
+    build:
+      context: ./cbit/triage
+      dockerfile: Dockerfile
+    container_name: ahta-triage
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - ahta-net
+
+  # ── 3. Hospital Portal ──────────────────────────────────────────────────────
+  hospital-portal:
+    build:
+      context: ./hospital-portal
+      dockerfile: Dockerfile
+    container_name: ahta-hospital-portal
+    restart: unless-stopped
+    ports:
+      - "5174:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - ahta-net
+
+  # ── 4. Fitbit OAuth Service ─────────────────────────────────────────────────
+  fitbit-service:
+    build:
+      context: ./cbit/fitbit-service
+      dockerfile: Dockerfile
+    container_name: ahta-fitbit
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    env_file:
+      - ./cbit/fitbit-service/.env
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      # Redirect URI must match what's registered in Fitbit dev console
+      - FITBIT_REDIRECT_URI=http://localhost:3001/fitbit/callback
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health', r => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - ahta-net
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  ahta-db:
+    driver: local
+  ahta-thresholds:
+    driver: local
+
+# ── Network ───────────────────────────────────────────────────────────────────
+networks:
+  ahta-net:
+    driver: bridge

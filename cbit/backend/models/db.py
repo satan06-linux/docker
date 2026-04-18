@@ -90,11 +90,24 @@ def init_db():
             user_id TEXT NOT NULL,
             doctor_id TEXT NOT NULL,
             priority INTEGER DEFAULT 3,
-            status TEXT DEFAULT 'SCHEDULED', -- SCHEDULED, RESCHEDULED, COMPLETED, CANCELLED
+            status TEXT DEFAULT 'SCHEDULED',
             vitals_snapshot TEXT,
             scheduled_at TEXT NOT NULL,
+            scheduled_date TEXT,
+            patient_phone TEXT,
             FOREIGN KEY (case_id) REFERENCES cases(id),
             FOREIGN KEY (user_id) REFERENCES users(id),
+            FOREIGN KEY (doctor_id) REFERENCES doctors(id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS doctor_schedules (
+            id TEXT PRIMARY KEY,
+            doctor_id TEXT NOT NULL,
+            day_of_week INTEGER NOT NULL,  -- 0=Mon, 1=Tue, ... 6=Sun
+            shift_start TEXT NOT NULL,     -- "HH:MM" 24h
+            shift_end TEXT NOT NULL,       -- "HH:MM" 24h
             FOREIGN KEY (doctor_id) REFERENCES doctors(id)
         )
     """)
@@ -148,6 +161,40 @@ def _seed_default_users(cursor):
                     INSERT INTO doctors (id, user_id, specialty)
                     VALUES (?, ?, ?)
                 """, (str(uuid.uuid4())[:8].upper(), user_id, specialty))
+
+    # Seed schedules after all doctors exist
+    _seed_schedules(cursor)
+
+
+def _seed_schedules(cursor):
+    """Seed realistic weekly shift schedules for each doctor."""
+    cursor.execute("SELECT id, specialty FROM doctors")
+    doctors = cursor.fetchall()
+
+    # Shift templates per specialty
+    # day_of_week: 0=Mon 1=Tue 2=Wed 3=Thu 4=Fri 5=Sat 6=Sun
+    shift_templates = {
+        "Emergency":  [(0,"08:00","20:00"),(1,"08:00","20:00"),(2,"20:00","08:00"),
+                       (3,"20:00","08:00"),(4,"08:00","20:00"),(5,"08:00","20:00")],
+        "Cardiology": [(0,"09:00","17:00"),(1,"09:00","17:00"),(2,"09:00","17:00"),
+                       (3,"09:00","17:00"),(4,"09:00","17:00")],
+        "General":    [(0,"08:00","14:00"),(1,"14:00","20:00"),(2,"08:00","14:00"),
+                       (3,"14:00","20:00"),(4,"08:00","14:00"),(5,"08:00","14:00")],
+        "Trauma":     [(0,"00:00","12:00"),(1,"12:00","00:00"),(2,"00:00","12:00"),
+                       (3,"12:00","00:00"),(4,"00:00","12:00"),(5,"00:00","12:00"),
+                       (6,"12:00","00:00")],
+    }
+
+    for doc in doctors:
+        cursor.execute("SELECT COUNT(*) as c FROM doctor_schedules WHERE doctor_id = ?", (doc["id"],))
+        if cursor.fetchone()["c"] > 0:
+            continue  # already seeded
+        shifts = shift_templates.get(doc["specialty"], shift_templates["General"])
+        for day, start, end in shifts:
+            cursor.execute("""
+                INSERT INTO doctor_schedules (id, doctor_id, day_of_week, shift_start, shift_end)
+                VALUES (?, ?, ?, ?, ?)
+            """, (str(uuid.uuid4())[:8].upper(), doc["id"], day, start, end))
 
 
 # ── Auth functions ────────────────────────────────────────────────────────────
@@ -350,36 +397,29 @@ def get_patient_history(user_id):
     return dict(row) if row else None
 
 
-def create_appointment(case_id, user_id, doctor_id, priority):
+def create_appointment(case_id, user_id, doctor_id, priority, scheduled_date=None, patient_phone=None):
     conn = get_connection()
     cursor = conn.cursor()
-    
-    # ── Logic: Preemption for CRITICAL (priority 1) ─────────────────
+
+    # Preemption: critical patient bumps a lower-priority scheduled appointment
     if priority == 1:
-        # Check if doctor has a non-critical appointment at the top
         cursor.execute("""
-            SELECT id FROM appointments 
+            SELECT id FROM appointments
             WHERE doctor_id = ? AND status = 'SCHEDULED' AND priority > 1
             ORDER BY scheduled_at ASC LIMIT 1
         """, (doctor_id,))
-        preempt_target = cursor.fetchone()
-        
-        if preempt_target:
-            # Reschedule the victim
-            cursor.execute("""
-                UPDATE appointments SET status = 'RESCHEDULED' 
-                WHERE id = ?
-            """, (preempt_target["id"],))
+        preempt = cursor.fetchone()
+        if preempt:
+            cursor.execute("UPDATE appointments SET status = 'RESCHEDULED' WHERE id = ?",
+                           (preempt["id"],))
 
     appt_id = str(uuid.uuid4())[:8].upper()
     cursor.execute("""
-        INSERT INTO appointments (id, case_id, user_id, doctor_id, priority, scheduled_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (appt_id, case_id, user_id, doctor_id, priority, datetime.utcnow().isoformat()))
-    
-    # Update doctor load
+        INSERT INTO appointments (id, case_id, user_id, doctor_id, priority, scheduled_at, scheduled_date, patient_phone)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (appt_id, case_id, user_id, doctor_id, priority,
+          datetime.utcnow().isoformat(), scheduled_date, patient_phone))
     cursor.execute("UPDATE doctors SET current_load = current_load + 1 WHERE id = ?", (doctor_id,))
-    
     conn.commit()
     conn.close()
     return appt_id
@@ -401,3 +441,54 @@ def get_doctor_queue(doctor_id):
     conn.close()
     return [dict(r) for r in rows]
 
+
+
+def get_appointment_by_case(case_id: str) -> dict:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT a.*, u.full_name as doctor_name, d.specialty
+        FROM appointments a
+        JOIN doctors d ON a.doctor_id = d.id
+        JOIN users u ON d.user_id = u.id
+        WHERE a.case_id = ? AND a.status IN ('SCHEDULED','RESCHEDULED')
+        ORDER BY a.scheduled_at DESC LIMIT 1
+    """, (case_id,))
+    row = cursor.fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def reschedule_appointment(case_id: str, new_doctor_id: str = None, new_date: str = None) -> dict:
+    """Reschedule or change doctor for an existing appointment."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT * FROM appointments WHERE case_id = ?
+        AND status IN ('SCHEDULED','RESCHEDULED')
+        ORDER BY scheduled_at DESC LIMIT 1
+    """, (case_id,))
+    appt = cursor.fetchone()
+    if not appt:
+        conn.close()
+        return {"error": "No active appointment found"}
+
+    appt = dict(appt)
+    update_doctor = new_doctor_id or appt["doctor_id"]
+    update_date   = new_date or appt["scheduled_date"]
+
+    cursor.execute("""
+        UPDATE appointments SET doctor_id=?, scheduled_date=?, status='RESCHEDULED'
+        WHERE id=?
+    """, (update_doctor, update_date, appt["id"]))
+
+    if new_doctor_id and new_doctor_id != appt["doctor_id"]:
+        cursor.execute("UPDATE doctors SET current_load = MAX(0, current_load - 1) WHERE id=?",
+                       (appt["doctor_id"],))
+        cursor.execute("UPDATE doctors SET current_load = current_load + 1 WHERE id=?",
+                       (new_doctor_id,))
+
+    conn.commit()
+    conn.close()
+    return {"status": "rescheduled", "appointment_id": appt["id"],
+            "new_doctor_id": update_doctor, "new_date": update_date}

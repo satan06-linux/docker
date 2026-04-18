@@ -21,6 +21,11 @@ from routes.report import report_bp
 from routes.feedback import feedback_bp
 from routes.hospital import hospital_bp
 from routes.voice import voice_bp
+from routes.sms import sms_bp
+from routes.auth import auth_bp
+from routes.learning import learning_bp
+from routes.scan import scan_bp
+from routes.sos import sos_bp
 
 app = Flask(__name__)
 
@@ -52,12 +57,20 @@ app.register_blueprint(report_bp)
 app.register_blueprint(feedback_bp)
 app.register_blueprint(hospital_bp)
 app.register_blueprint(voice_bp)
+app.register_blueprint(sms_bp)
+app.register_blueprint(auth_bp)
+app.register_blueprint(learning_bp)
+app.register_blueprint(scan_bp)
+app.register_blueprint(sos_bp)
 
 if __name__ == "__main__":
     print("Initializing AHTA database...")
     init_db()
-    
-    # Run with threaded=True to handle parallel polling from Patient and Hospital portals
+
+    # Start autonomous background agents
+    from agents.watchdog_agent import start as start_watchdog
+    start_watchdog()
+    print("[AHTA] WatchdogAgent started — monitoring every 60s")
+
     print("Starting AHTA Backend on http://localhost:5000")
-    # Disable reloader for production-like demo stability on Windows
     app.run(host="0.0.0.0", port=5000, debug=False, threaded=True, use_reloader=False)

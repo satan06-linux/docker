@@ -9,6 +9,8 @@ import Dashboard from './pages/Dashboard';
 import AdminPanel from './pages/AdminPanel';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
+import SOSButton from './components/SOSButton';
+import LanguageWelcome from './components/LanguageWelcome';
 import { getUser, isAdmin } from './hooks/useAuth';
 
 // ── Route guards ──────────────────────────────────────────────────────────────
@@ -68,20 +70,26 @@ function AnimatedRoutes() {
 
 function AppShell({ children }) {
   const { scrollY } = useScroll();
-  const y1 = useTransform(scrollY, [0, 2000], [0, 400]);
-  const scale1 = useTransform(scrollY, [0, 1000], [1, 1.2]);
-  const y2 = useTransform(scrollY, [0, 2000], [0, -600]);
-  const rotate2 = useTransform(scrollY, [0, 1000], [0, 45]);
+  const y1     = useTransform(scrollY, [0, 2000], [0, 300]);
+  const scale1 = useTransform(scrollY, [0, 1000], [1, 1.15]);
+  const y2     = useTransform(scrollY, [0, 2000], [0, -400]);
 
   return (
-    <div className="min-h-screen flex flex-col relative w-full overflow-hidden">
+    <div className="min-h-screen flex flex-col relative w-full overflow-hidden bg-[#020617]">
+      {/* Ambient background orbs */}
       <motion.div style={{ y: y1, scale: scale1 }}
-        className="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-primary/20 blur-[150px] pointer-events-none z-0 mix-blend-screen" />
-      <motion.div style={{ y: y2, rotate: rotate2 }}
-        className="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-blue-900/20 blur-[150px] pointer-events-none z-0 mix-blend-screen" />
-      <main className="flex-grow z-10 p-4 md:p-8 pt-6 w-full max-w-7xl mx-auto flex flex-col relative">
+        className="fixed top-[-15%] left-[-5%] w-[45%] h-[45%] rounded-full bg-primary/10 blur-[120px] pointer-events-none z-0" />
+      <motion.div style={{ y: y2 }}
+        className="fixed bottom-[-10%] right-[-5%] w-[40%] h-[40%] rounded-full bg-indigo-600/8 blur-[100px] pointer-events-none z-0" />
+      <motion.div
+        className="fixed top-[40%] right-[20%] w-[20%] h-[20%] rounded-full bg-primary/5 blur-[80px] pointer-events-none z-0"
+        animate={{ opacity: [0.3, 0.6, 0.3] }}
+        transition={{ duration: 8, repeat: Infinity }} />
+
+      <main className="flex-grow z-10 px-4 md:px-6 lg:px-8 py-6 w-full max-w-7xl mx-auto flex flex-col relative">
         {children}
       </main>
+      <SOSButton />
     </div>
   );
 }
@@ -89,6 +97,7 @@ function AppShell({ children }) {
 export default function App() {
   return (
     <Router>
+      <LanguageWelcome />
       <AnimatedRoutes />
     </Router>
   );

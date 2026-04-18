@@ -7,13 +7,14 @@ Respond ONLY with valid JSON."""
 
 
 def run(symptoms: str, vitals: dict, age: int, triage_result: dict,
-        diagnosis_result: dict, routing_result: dict) -> dict:
+        diagnosis_result: dict, routing_result: dict, language: str = "en") -> dict:
     severity = triage_result.get("severity", "LOW")
     score = triage_result.get("score", 0)
     conditions = diagnosis_result.get("possible_conditions", [])
     risk_flags = diagnosis_result.get("risk_flags", [])
     department = routing_result.get("department", "General Medicine")
     urgency = routing_result.get("urgency", "Routine")
+    lang_note = f"\nIMPORTANT: Respond with all text values (steps, medications, home_care, follow_up) in {language} language." if language != "en" else ""
 
     prompt = f"""
 Generate specific, actionable clinical recommendations for this patient.
@@ -25,7 +26,7 @@ Full Patient Context:
 - Severity: {severity} | Risk Score: {score}/100
 - Likely Conditions: {', '.join(conditions) if conditions else 'Unknown'}
 - Risk Flags: {', '.join(risk_flags) if risk_flags else 'None'}
-- Routed To: {department} | Urgency: {urgency}
+- Routed To: {department} | Urgency: {urgency}{lang_note}
 
 Respond with ONLY this JSON:
 {{

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Activity, Eye, EyeOff, LogIn, User, Lock } from 'lucide-react';
 import { api } from '../api';
 import { setSession, isLoggedIn } from '../hooks/useAuth';
+import { useLanguage } from '../hooks/useLanguage.jsx';
 
 // ── Rotating 3D DNA Helix (vanilla canvas) ───────────────────────────────────
 function HelixCanvas() {
@@ -120,6 +121,7 @@ const DEMO_USERS = [
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -206,8 +208,8 @@ export default function LoginPage() {
           </div>
 
           <div className="glass-card p-8">
-            <h2 className="text-2xl font-black text-white mb-2">Welcome back</h2>
-            <p className="text-gray-400 text-sm mb-8">Sign in to access the triage system</p>
+            <h2 className="text-2xl font-black text-white mb-2">{t('welcome')}</h2>
+            <p className="text-gray-400 text-sm mb-8">{t('login')} to access the triage system</p>
 
             {error && (
               <motion.div
@@ -270,7 +272,7 @@ export default function LoginPage() {
                   <motion.div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full"
                     animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }} />
                 ) : (
-                  <><LogIn className="w-4 h-4" /> Sign In</>
+                  <><LogIn className="w-4 h-4" /> {t('login')}</>
                 )}
               </motion.button>
             </form>

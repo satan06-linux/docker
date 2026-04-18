@@ -6,3 +6,5 @@ fpdf2==2.7.9
 PyJWT==2.8.0
 groq==0.9.0
 pyttsx3
+opencv-python-headless
+numpy

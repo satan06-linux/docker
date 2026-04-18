@@ -42,8 +42,9 @@ export const api = {
   verify:   ()                   => get("/auth/verify"),
 
   // Triage
-  triage:   (payload) => post("/triage", payload),
-  getCases: (limit = 50) => get(`/cases?limit=${limit}`),
+  triage:    (payload) => post("/triage", payload),
+  getQuestions: (payload) => post("/triage/questions", payload),
+  getCases:  (limit = 50) => get(`/cases?limit=${limit}`),
   getStats: ()           => get("/feedback/stats"),
 
   // Hospitals
