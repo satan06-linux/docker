@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #020617;
+    color: #f1f5f9;
+    font-family: 'Inter', sans-serif;
+  }
+}
+
+@layer components {
+  .hospital-card {
+    @apply bg-slate-900/50 backdrop-blur-xl border border-slate-800 rounded-2xl p-6 shadow-2xl;
+  }
+  
+  .emergency-pulse {
+    @apply relative;
+  }
+  
+  .emergency-pulse::before {
+    content: '';
+    @apply absolute -inset-1 bg-red-500/20 rounded-2xl blur-lg animate-pulse;
+  }
+}
+
+.status-indicator {
+  @apply px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest;
+}
+
+.status-high { @apply bg-red-500/20 text-red-500 border border-red-500/50; }
+.status-moderate { @apply bg-cyan-500/20 text-cyan-500 border border-cyan-500/50; }
+.status-low { @apply bg-emerald-500/20 text-emerald-500 border border-emerald-500/50; }
+.status-rescheduled { @apply bg-amber-500/20 text-amber-500 border border-amber-500/50 animate-bounce; }

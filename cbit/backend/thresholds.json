@@ -1,0 +1,12 @@
+{
+  "SPO2_CRITICAL": 92,
+  "HEART_RATE_CRITICAL": 120,
+  "TEMP_CRITICAL": 39.5,
+  "HIGH_SCORE_THRESHOLD": 70,
+  "MODERATE_SCORE_THRESHOLD": 40,
+  "_meta": {
+    "last_updated": "2026-04-17T20:15:41.331549",
+    "updated_by": "feedback-engine",
+    "version": 3
+  }
+}
