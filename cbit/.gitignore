@@ -18,7 +18,7 @@ env/
 *.sqlite3
 
 # Environment — never commit secrets
-.env
+# .env  ← commented out so .env gets pushed (NOT RECOMMENDED)
 .env.*
 !.env.example
 
