@@ -468,12 +468,16 @@ html.light {
   .border-gradient-spin { position: relative; }
   .border-gradient-spin::before {
     content: ''; position: absolute; inset: -1px; border-radius: inherit;
-    background: conic-gradient(from var(--angle, 0deg), #0ea5e9, #6366f1, #22c55e, #0ea5e9);
+    background: linear-gradient(135deg, #0ea5e9, #6366f1, #22c55e, #0ea5e9);
+    background-size: 300% 300%;
     z-index: -1;
-    animation: border-spin 4s linear infinite;
+    animation: border-spin-bg 4s linear infinite;
   }
-  @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-  @keyframes border-spin { to { --angle: 360deg; } }
+  @keyframes border-spin-bg {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
 
   /* ── Light mode overrides ── */
   html.light .text-white        { color: #0f172a !important; }

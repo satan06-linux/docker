@@ -72,5 +72,6 @@ if __name__ == "__main__":
     start_watchdog()
     print("[AHTA] WatchdogAgent started — monitoring every 60s")
 
-    print("Starting AHTA Backend on http://localhost:5000")
-    app.run(host="0.0.0.0", port=int(__import__(\"os\").getenv(\"PORT\", 5000)), debug=False, threaded=True, use_reloader=False)
+    port = int(os.getenv("PORT", 5000))
+    print(f"Starting AHTA Backend on http://0.0.0.0:{port}")
+    app.run(host="0.0.0.0", port=port, debug=False, threaded=True, use_reloader=False)

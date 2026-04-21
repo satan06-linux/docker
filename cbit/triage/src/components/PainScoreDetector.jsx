@@ -1,7 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import * as faceapi from 'face-api.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Frown, Smile, Meh } from 'lucide-react';
+
+// Lazy load face-api to avoid build issues with CJS/ESM
+let faceapi = null;
+async function loadFaceApi() {
+  if (!faceapi) {
+    faceapi = await import('face-api.js');
+  }
+  return faceapi;
+}
 
 // Models served from local public/models folder — works offline
 const MODEL_URL = '/models';
@@ -44,9 +52,11 @@ export default function PainScoreDetector({ videoRef, active, onPainScore }) {
       if (modelsLoaded) { startDetection(); return; }
       setLoading(true);
       try {
+        const fa = await loadFaceApi();
+        faceapi = fa;
         await Promise.all([
-          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-          faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
+          fa.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          fa.nets.faceExpressionNet.loadFromUri(MODEL_URL),
         ]);
         modelsLoaded = true;
         if (!cancelled) { setLoading(false); startDetection(); }

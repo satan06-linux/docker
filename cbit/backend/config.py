@@ -11,7 +11,7 @@ JWT_EXPIRY_HOURS = 24
 PRIMARY_MODEL  = "llama-3.3-70b-versatile"
 FALLBACK_MODEL = "llama-3.1-8b-instant"
 
-DATABASE_PATH    = "triage.db"
+DATABASE_PATH    = os.getenv("DATABASE_PATH", "triage.db")
 THRESHOLDS_PATH  = os.path.join(os.path.dirname(__file__), "thresholds.json")
 
 # ── Hardcoded defaults (used if thresholds.json is missing/corrupt) ───────────
